@@ -197,37 +197,46 @@ def main():
     print(f"✓ Development-QA loop complete ({iteration} iteration(s))\n")
 
     # Summary
-    print("="*70)
-    print("✅ PROJECT GENERATION COMPLETE!")
-    print("="*70)
-    print(f"\n📁 Project Location: {project_name}")
-    print(f"\n📊 Process Summary:")
-    print(f"   - Iterations: {iteration}")
-    print(f"   - Final Status: {'✅ Approved' if final_approved else '⚠️  Needs Review'}")
-    print(f"\n📋 Deliverables:")
-    print(f"   ├── docs/")
-    print(f"   │   ├── user_stories.md")
-    print(f"   │   ├── hld.md")
-    print(f"   │   ├── lld.md")
-    print(f"   │   ├── technical_plan.md")
-    print(f"   │   ├── development_log_v*.md (code iterations)")
-    print(f"   │   └── senior_dev_review_v*.md (code reviews)")
-    print(f"   ├── src/")
-    print(f"   │   └── [generated code files]")
-    print(f"   └── tests/")
-    print(f"       ├── qe_report_v*.md (QE reports per iteration)")
-    print(f"       ├── ui_test_plan.md")
-    print(f"       ├── TESTING_GUIDE.md")
-    print(f"       ├── run_tests.sh")
-    print(f"       └── screenshots/")
-    print(f"\n🚀 Next Steps:")
-    print(f"   1. Review Senior Dev code review: docs/senior_dev_review_v{iteration}.md")
-    print(f"   2. Review the latest QE report: tests/qe_report_v{iteration}.md")
-    print(f"   3. Follow the testing guide: tests/TESTING_GUIDE.md")
-    print(f"   4. Run automated checks: bash tests/run_tests.sh")
-    print(f"   5. Check the generated code in src/")
-    print(f"   6. Follow setup instructions in src/README.md")
-    print()
+    status_icon = '✅ Approved' if final_approved else '⚠️  Needs Review'
+    
+    summary = f"""
+{'='*70}
+✅ PROJECT GENERATION COMPLETE!
+{'='*70}
+
+📁 Project Location: {project_name}
+
+📊 Process Summary:
+   - Iterations: {iteration}
+   - Final Status: {status_icon}
+
+📋 Deliverables:
+   ├── docs/
+   │   ├── user_stories.md
+   │   ├── hld.md
+   │   ├── lld.md
+   │   ├── technical_plan.md
+   │   ├── development_log_v*.md (code iterations)
+   │   └── senior_dev_review_v*.md (code reviews)
+   ├── src/
+   │   └── [generated code files]
+   └── tests/
+       ├── qe_report_v*.md (QE reports per iteration)
+       ├── ui_test_plan.md
+       ├── TESTING_GUIDE.md
+       ├── run_tests.sh
+       └── screenshots/
+
+🚀 Next Steps:
+   1. Review Senior Dev code review: docs/senior_dev_review_v{iteration}.md
+   2. Review the latest QE report: tests/qe_report_v{iteration}.md
+   3. Follow the testing guide: tests/TESTING_GUIDE.md
+   4. Run automated checks: bash tests/run_tests.sh
+   5. Check the generated code in src/
+   6. Follow setup instructions in src/README.md
+"""
+    
+    print(summary)
 
 if __name__ == "__main__":
     main()
