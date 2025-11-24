@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Environment Variables
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test outputs
+test_output/
+tests/__pycache__/
+
+# Generated projects (keep only the latest)
+simple-todo-app/
+todo-app-phase1/
+
+# Temporary files
+*.log
+*.txt
+models.txt
+test_parser.py
+list_models.py
+
+# OS
+.DS_Store
+Thumbs.db
