@@ -1,14 +1,20 @@
 from agents.base_agent import BaseAgent
 
 class DeveloperAgent(BaseAgent):
-    def __init__(self):
+    def __init__(self, knowledge_base=None):
         super().__init__(name="Emily", role="Software Developer")
+        self.kb = knowledge_base
 
-    def perform_task(self, task: str, context: str = "") -> str:
+    def perform_task(self, task: str, context: str = "", tech_stack_name: str = None, feedback: str = None) -> str:
         prompt = self._build_prompt(
             task=f"Write production-quality code for: {task}",
             context=context
         )
+        
+        # Add knowledge base guidance if available
+        if self.kb and tech_stack_name:
+            prompt += self._add_kb_guidance(tech_stack_name, feedback)
+        
         prompt += """
         As a Software Developer, write complete, production-ready code based on the technical plan provided.
         
@@ -20,76 +26,20 @@ class DeveloperAgent(BaseAgent):
         code content here
         ```
         
-        2. MANDATORY FILES CHECKLIST - You MUST include ALL of these:
-           
-           ✅ SOURCE CODE:
-           - All application source files (components, models, routes, etc.)
-           
-           ✅ CONFIGURATION FILES (CRITICAL - DO NOT SKIP):
-           - package.json for BOTH client AND server
-           - docker-compose.yml (for MongoDB or any database)
-           - .env.example (environment variables template)
-           - server/.env (with DATABASE_URL, PORT, etc.)
-           
-           ✅ FRONTEND SPECIFIC (if React/Vue/Angular):
-           - public/index.html (REQUIRED for React apps)
-           - All CSS files for components
-           
-           ✅ DOCUMENTATION:
-           - README.md with setup instructions
-           - Include how to run with Docker
-        
-        3. Code Quality Requirements:
-           - Source code files
-           - Configuration files (package.json, .env.example, etc.)
-           - Docker files (docker-compose.yml, Dockerfile if needed)
-           - README.md with setup instructions
-           - public/index.html for React apps
-        
-        3. Code Quality Requirements:
+        2. Code Quality Requirements:
            - Add proper error handling (try-catch blocks)
-           - Include input validation
-           - Add helpful comments for complex logic
-           - Use consistent naming conventions
-           - Follow best practices for the language/framework
+           - Validate all user inputs
+           - Use environment variables for configuration
+           - Add meaningful comments for complex logic
+           - Follow the language/framework best practices
         
-        4. Configuration Files:
-           - Create .env.example with all required environment variables
-           - Include docker-compose.yml for any databases or services
-           - Add comprehensive README.md with:
-             * Prerequisites
-             * Installation steps
-             * How to run
-             * Environment variables
-             * Troubleshooting
+        3. CRITICAL: NO PARTIAL IMPLEMENTATIONS
+           - Every feature must be COMPLETE or OMITTED
+           - NO placeholder code like "// TODO: implement"
+           - NO stub functions that throw "Not implemented"
+           - If you can't implement it fully, DON'T include it
         
-        5. Frontend Specific:
-           - Always include public/index.html
-           - Add proper CSS styling (not just basic styles)
-           - Include responsive design
-           - Add loading states and error messages
-        
-        6. Backend Specific:
-           - Proper middleware setup
-           - CORS configuration
-           - Environment variable validation
-           - Database connection error handling
-        
-        Example format:
-        
-        ### client/public/index.html
-        ```html
-        <!DOCTYPE html>
-        <html lang="en">
-          <head>
-            <meta charset="utf-8" />
-            <title>App Title</title>
-          </head>
-          <body>
-            <div id="root"></div>
-          </body>
-        </html>
-        ```
+        4. Example Output Format:
         
         ### client/package.json
         ```json
@@ -102,7 +52,89 @@ class DeveloperAgent(BaseAgent):
         }
         ```
         
-        Now generate ALL the code files following this format exactly.
+        ### client/src/App.js
+        ```javascript
+        import React from 'react';
+        
+        function App() {
+          return <div>Hello World</div>;
+        }
+        
+        export default App;
+        ```
+        
+        Remember: Generate ALL files needed for a working application!
         """
         
         return self.llm.generate_text(prompt)
+    
+    def _add_kb_guidance(self, tech_stack_name: str, feedback: str = None) -> str:
+        """Add knowledge base guidance to prompt"""
+        guidance = "\n\n" + "="*70 + "\n"
+        guidance += "KNOWLEDGE BASE GUIDANCE\n"
+        guidance += "="*70 + "\n\n"
+        
+        # Get tech stack
+        tech_stack = self.kb.get_tech_stack(tech_stack_name)
+        if not tech_stack:
+            return ""
+        
+        # Add configuration checklist
+        guidance += self._add_configuration_checklist(tech_stack)
+        
+        # Add feedback section if provided
+        if feedback:
+            guidance += self._add_feedback_section(feedback)
+        
+        # Add role guidelines
+        role_guidelines = self.kb.get_role_guidelines("Developer", tech_stack_name)
+        if role_guidelines:
+            guidance += self._add_role_guidelines(role_guidelines)
+        
+        return guidance
+    
+    def _add_configuration_checklist(self, tech_stack: dict) -> str:
+        """Extract mandatory files from tech stack"""
+        checklist = "\nCRITICAL CONFIGURATION CHECKLIST:\n"
+        checklist += "You MUST create ALL of these files:\n\n"
+        
+        # Frontend files
+        for file_info in tech_stack.get('frontend', {}).get('required_files', []):
+            checklist += f"✓ {file_info['path']}\n"
+            if 'must_contain' in file_info:
+                for content in file_info['must_contain']:
+                    checklist += f"  Must contain: {content}\n"
+        
+        # Backend files
+        for file_info in tech_stack.get('backend', {}).get('required_files', []):
+            checklist += f"✓ {file_info['path']}\n"
+            if 'must_contain' in file_info:
+                for content in file_info['must_contain']:
+                    checklist += f"  Must contain: {content}\n"
+        
+        # Infrastructure files
+        for file_info in tech_stack.get('infrastructure', {}).get('required_files', []):
+            checklist += f"✓ {file_info['path']}\n"
+        
+        return checklist + "\n"
+    
+    def _add_feedback_section(self, feedback: str) -> str:
+        """Parse and format Senior Dev feedback"""
+        section = "\nSENIOR DEV FEEDBACK TO ADDRESS:\n"
+        section += "You MUST fix ALL of these issues:\n\n"
+        section += feedback + "\n\n"
+        section += "For EACH issue above:\n"
+        section += "1. Locate the problematic code/file\n"
+        section += "2. Implement the COMPLETE fix\n"
+        section += "3. Verify the fix addresses the root cause\n\n"
+        return section
+    
+    def _add_role_guidelines(self, guidelines: dict) -> str:
+        """Add role-specific guidelines from KB"""
+        section = "\nCOMMON MISTAKES TO AVOID:\n"
+        
+        for mistake in guidelines.get('common_mistakes_to_avoid', []):
+            section += f"\n❌ {mistake['mistake']}\n"
+            section += f"   Solution: {mistake['solution']}\n"
+        
+        return section + "\n"

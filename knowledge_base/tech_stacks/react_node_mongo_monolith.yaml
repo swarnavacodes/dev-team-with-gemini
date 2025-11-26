@@ -1,0 +1,73 @@
+name: "React + Node.js + MongoDB (Monolith)"
+description: "Full-stack JavaScript monolith application with MERN stack"
+architecture_type: "monolith"
+complexity: "simple"
+
+frontend:
+  framework: "React"
+  version: "^18.2.0"
+  build_tool: "create-react-app"
+  styling: "Tailwind CSS"
+  
+  required_files:
+    - path: "client/package.json"
+      must_have_deps: ["react", "react-dom", "tailwindcss"]
+    - path: "client/tailwind.config.js"
+      must_contain: ["content:", "./src/**/*.{js,jsx}"]
+    - path: "client/postcss.config.js"
+      must_contain: ["tailwindcss", "autoprefixer"]
+    - path: "client/public/index.html"
+    - path: "client/src/index.css"
+      must_contain: ["@tailwind base", "@tailwind components", "@tailwind utilities"]
+  
+  folder_structure:
+    - "src/components"
+    - "src/services"
+    - "src/context"
+    - "src/utils"
+    - "public"
+
+backend:
+  framework: "Express.js"
+  version: "^4.18.0"
+  database: "MongoDB"
+  
+  required_files:
+    - path: "server/package.json"
+      must_have_deps: ["express", "mongoose", "dotenv", "cors"]
+    - path: "server/.env"
+      must_contain: ["DATABASE_URL", "PORT"]
+    - path: "server/app.js"
+      must_contain: ["express()", "mongoose.connect"]
+  
+  folder_structure:
+    - "controllers"
+    - "models"
+    - "routes"
+    - "middleware"
+    - "config"
+
+infrastructure:
+  required_files:
+    - path: "docker-compose.yml"
+      purpose: "MongoDB container setup"
+    - path: ".env.example"
+      description: "Tailwind CSS configuration"
+    
+    postcss.config.js:
+      target: "client/postcss.config.js"
+      description: "PostCSS configuration for Tailwind"
+    
+    index.css:
+      target: "client/src/index.css"
+      description: "CSS file with Tailwind directives"
+    
+    express.env:
+      target: "server/.env"
+      description: "Environment variables for Express server"
+
+deployment:
+  local: "docker-compose up"
+  frontend_hosting: "Vercel"
+  backend_hosting: "Railway or Render"
+  estimated_cost: "$20-50/month"

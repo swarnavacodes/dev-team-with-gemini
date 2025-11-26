@@ -29,6 +29,12 @@ tests/__pycache__/
 # Generated projects (keep only the latest)
 simple-todo-app/
 todo-app-phase1/
+recipe-sharing-platform*/
+*-sharing-platform/
+fitness-tracker*/
+event-management*/
+ecommerce*/
+real-estate*/
 
 # Temporary files
 *.log

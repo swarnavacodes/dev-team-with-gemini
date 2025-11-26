@@ -1,0 +1,112 @@
+name: "Microservices with Docker (Local Development)"
+description: "3-5 microservices architecture for startup, running locally with Docker"
+architecture_type: "microservices"
+complexity: "medium"
+deployment: "local_docker"
+
+philosophy: "Right-sized microservices - not too granular, not monolithic"
+service_count: "3-5 services"
+
+infrastructure:
+  message_broker:
+    type: "Redis"
+    purpose: "Simple pub/sub for async communication"
+    why: "Lightweight, easy to set up, cheap"
+  
+  api_gateway:
+    type: "Nginx"
+    purpose: "Route requests to services"
+    optional: true
+  
+  database:
+    type: "MongoDB"
+    strategy: "Shared instance, separate databases per service"
+  
+  orchestration:
+    type: "Docker Compose"
+    purpose: "Local development orchestration"
+
+service_template:
+  type: "full_stack"
+  components:
+    - "React frontend"
+    - "Node.js + Express backend"
+    - "MongoDB database"
+  
+  required_files:
+    - path: "Dockerfile"
+    - path: "package.json"
+    - path: "server/app.js"
+    - path: "client/src/App.js"
+  
+  communication:
+    synchronous: "REST API calls"
+    asynchronous: "Redis pub/sub"
+  
+  ports:
+    backend: "300X"
+    frontend: "30X0"
+
+example_services:
+  customer_service:
+    port_backend: 3001
+    port_frontend: 3000
+    database: "customer_db"
+    responsibilities:
+      - "User authentication"
+      - "Order placement"
+      - "Payment processing"
+  
+  kitchen_service:
+    port_backend: 3002
+    port_frontend: 3010
+    database: "kitchen_db"
+    responsibilities:
+      - "Order queue"
+      - "Order preparation"
+      - "Inventory management"
+  
+  delivery_service:
+    port_backend: 3003
+    port_frontend: 3020
+    database: "delivery_db"
+    responsibilities:
+      - "Delivery assignment"
+      - "Route tracking"
+      - "Delivery completion"
+
+required_files:
+  - path: "docker-compose.yml"
+    purpose: "Orchestrate all services + infrastructure"
+  - path: "nginx/nginx.conf"
+    purpose: "API Gateway configuration"
+  - path: ".env"
+    purpose: "Environment variables"
+  - path: "README.md"
+    sections: ["Prerequisites", "Setup", "Running", "Services"]
+
+validation_rules:
+  - name: "Service isolation"
+    checks:
+      - each_service_has_dockerfile: true
+      - each_service_has_own_database: true
+  
+  - name: "Docker Compose valid"
+    checks:
+      - file_exists: "docker-compose.yml"
+      - services_defined: ["mongodb", "redis"]
+  
+  - name: "Communication patterns"
+    checks:
+      - rest_endpoints_documented: true
+      - redis_channels_defined: true
+
+deployment:
+  local: "docker-compose up -d"
+  access:
+    - "Customer App: http://localhost:3000"
+    - "Kitchen App: http://localhost:3010"
+    - "Delivery App: http://localhost:3020"
+    - "API Gateway: http://localhost"
+  
+  estimated_cost: "$0 (runs locally)"

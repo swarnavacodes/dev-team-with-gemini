@@ -1,0 +1,172 @@
+name: "Redis Pub/Sub for Microservices"
+description: "Asynchronous event-driven communication between services"
+category: "messaging"
+use_case: "Loosely coupled microservices communication"
+
+problem: |
+  Services need to notify each other of events without tight coupling
+  or waiting for synchronous responses.
+
+solution: |
+  Use Redis pub/sub for event-driven communication:
+  1. Service A publishes event to channel
+  2. Service B subscribes to channel
+  3. Service B processes event asynchronously
+
+implementation:
+  nodejs:
+    library: "ioredis"
+    installation: "npm install ioredis"
+    
+    publisher_example: |
+      const Redis = require('ioredis');
+      const redis = new Redis(process.env.REDIS_URL);
+      
+      // Publish event after creating order
+      async function createOrder(orderData) {
+        // Save order to database
+        const order = await Order.create(orderData);
+        
+        // Publish event
+        const event = {
+          type: 'order.created',
+          orderId: order._id,
+          customerId: order.customerId,
+          total: order.total,
+          timestamp: new Date().toISOString()
+        };
+        
+        await redis.publish('order.created', JSON.stringify(event));
+        console.log('Published order.created event:', order._id);
+        
+        return order;
+      }
+    
+    subscriber_example: |
+      const Redis = require('ioredis');
+      const subscriber = new Redis(process.env.REDIS_URL);
+      
+      // Subscribe to order events
+      subscriber.subscribe('order.created', (err, count) => {
+        if (err) {
+          console.error('Failed to subscribe:', err);
+        } else {
+          console.log(`Subscribed to ${count} channel(s)`);
+        }
+      });
+      
+      // Handle incoming events
+      subscriber.on('message', async (channel, message) => {
+        try {
+          const event = JSON.parse(message);
+          console.log('Received event:', event);
+          
+          // Process event (idempotently!)
+          if (channel === 'order.created') {
+            await handleOrderCreated(event);
+          }
+        } catch (error) {
+          console.error('Error processing event:', error);
+        }
+      });
+      
+      async function handleOrderCreated(event) {
+        // Check if already processed (idempotency)
+        const existing = await ProcessedEvent.findOne({
+          eventId: event.orderId
+        });
+        
+        if (existing) {
+          console.log('Event already processed, skipping');
+          return;
+        }
+        
+        // Process event
+        await sendOrderConfirmationEmail(event.customerId, event.orderId);
+        
+        // Mark as processed
+        await ProcessedEvent.create({
+          eventId: event.orderId,
+          processedAt: new Date()
+        });
+      }
+
+event_naming_convention:
+  format: "[entity].[action]"
+  examples:
+    - "order.created"
+    - "order.completed"
+    - "order.cancelled"
+    - "user.registered"
+    - "payment.processed"
+    - "delivery.assigned"
+
+event_structure:
+  required_fields:
+    - "type: Event type (order.created)"
+    - "timestamp: ISO 8601 timestamp"
+    - "id: Unique event ID"
+  
+  recommended_fields:
+    - "correlationId: For tracing across services"
+    - "version: Event schema version"
+  
+  example: |
+    {
+      "type": "order.created",
+      "id": "evt_123456",
+      "timestamp": "2024-01-15T10:30:00Z",
+      "correlationId": "req_abc123",
+      "version": "1.0",
+      "data": {
+        "orderId": "ord_789",
+        "customerId": "cust_456",
+        "total": 29.99
+      }
+    }
+
+best_practices:
+  idempotency:
+    - "Always check if event already processed"
+    - "Use event ID or entity ID for deduplication"
+    - "Store processed event IDs in database"
+  
+  error_handling:
+    - "Wrap event processing in try-catch"
+    - "Log errors but don't crash subscriber"
+    - "Consider dead letter queue for failed events"
+  
+  performance:
+    - "Keep event payloads small"
+    - "Use separate Redis instance for pub/sub"
+    - "Don't do heavy processing in event handler"
+  
+  monitoring:
+    - "Log all published and received events"
+    - "Track event processing time"
+    - "Alert on event processing failures"
+
+when_to_use:
+  - "Notifying other services of state changes"
+  - "Triggering async workflows"
+  - "Event sourcing patterns"
+  - "Real-time updates across services"
+
+when_not_to_use:
+  - "Request-response patterns (use REST)"
+  - "Guaranteed delivery needed (use message queue)"
+  - "Ordered processing required (use Kafka)"
+  - "Complex routing logic (use message broker)"
+
+redis_vs_kafka:
+  use_redis_when:
+    - "Simple pub/sub needed"
+    - "Low message volume"
+    - "Startup/small scale"
+    - "Easy setup preferred"
+  
+  use_kafka_when:
+    - "High message volume"
+    - "Message persistence needed"
+    - "Ordered processing required"
+    - "Enterprise scale"

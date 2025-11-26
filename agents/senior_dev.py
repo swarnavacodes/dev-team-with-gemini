@@ -1,8 +1,10 @@
 from agents.base_agent import BaseAgent
 
 class SeniorDevAgent(BaseAgent):
-    def __init__(self):
+    def __init__(self, knowledge_base=None):
         super().__init__(name="Michael", role="Senior Software Engineer")
+        self.kb = knowledge_base
+        self.strictness_level = "high"
 
     def perform_task(self, task: str, context: str = "") -> str:
         prompt = self._build_prompt(

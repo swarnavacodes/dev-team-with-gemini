@@ -1,0 +1,90 @@
+name: "Circuit Breaker Pattern"
+description: "Prevent cascading failures in microservices by failing fast"
+category: "resilience"
+use_case: "Service-to-service communication in microservices"
+
+problem: |
+  When one service is down or slow, calling services can get stuck waiting,
+  leading to cascading failures across the entire system.
+
+solution: |
+  Wrap service calls in a circuit breaker that:
+  1. Monitors failures
+  2. Opens circuit after threshold
+  3. Fails fast when open
+  4. Periodically tries to close
+
+implementation:
+  nodejs:
+    library: "opossum"
+    installation: "npm install opossum"
+    
+    example: |
+      const CircuitBreaker = require('opossum');
+      const axios = require('axios');
+      
+      // Function to call another service
+      async function callOrderService(orderId) {
+        const response = await axios.get(
+          `${process.env.ORDER_SERVICE_URL}/api/orders/${orderId}`
+        );
+        return response.data;
+      }
+      
+      // Wrap in circuit breaker
+      const breaker = new CircuitBreaker(callOrderService, {
+        timeout: 3000,              // 3 second timeout
+        errorThresholdPercentage: 50, // Open after 50% failures
+        resetTimeout: 30000          // Try again after 30 seconds
+      });
+      
+      // Handle events
+      breaker.on('open', () => {
+        console.log('Circuit breaker opened - failing fast');
+      });
+      
+      breaker.on('halfOpen', () => {
+        console.log('Circuit breaker half-open - trying request');
+      });
+      
+      breaker.on('close', () => {
+        console.log('Circuit breaker closed - service recovered');
+      });
+      
+      // Use it
+      try {
+        const order = await breaker.fire(orderId);
+        console.log('Order retrieved:', order);
+      } catch (error) {
+        console.error('Circuit breaker rejected call:', error.message);
+        // Return fallback data or cached response
+      }
+    
+    fallback_strategy: |
+      // Provide fallback when circuit is open
+      breaker.fallback(() => {
+        return { status: 'unavailable', cached: true };
+      });
+
+when_to_use:
+  - "Calling external services"
+  - "Service-to-service communication"
+  - "Database queries that might timeout"
+  - "Any operation that can fail or be slow"
+
+when_not_to_use:
+  - "Internal function calls"
+  - "Fast, reliable operations"
+  - "Operations that must succeed"
+
+benefits:
+  - "Prevents cascading failures"
+  - "Fails fast instead of waiting"
+  - "Automatic recovery detection"
+  - "Improves overall system resilience"
+
+configuration_tips:
+  - "Set timeout based on expected response time"
+  - "Error threshold: 50% is a good starting point"
+  - "Reset timeout: 30-60 seconds for recovery attempts"
+  - "Monitor circuit breaker events for debugging"

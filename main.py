@@ -5,19 +5,31 @@ from agents.architect import ArchitectAgent
 from agents.senior_dev import SeniorDevAgent
 from agents.developer import DeveloperAgent
 from agents.qe import QEAgent
+from agents.compilation_validator import CompilationValidator
 from utils.file_manager import FileManager
 from utils.project_namer import ProjectNamer
 from utils.requirements_parser import RequirementsParser
+from utils.knowledge_base import KnowledgeBase
+from utils.config_validator import ConfigValidator
 
 def main():
     parser = argparse.ArgumentParser(description="Gemini Agents System - Enhanced Multi-Agent Software Development")
     parser.add_argument("requirements_file", help="Path to requirements markdown file (e.g., requirements.md)")
-    parser.add_argument("--max-iterations", type=int, default=2, help="Maximum bug fix iterations (default: 2)")
+    parser.add_argument("--max-iterations", type=int, default=4, help="Maximum bug fix iterations (default: 4)")
     args = parser.parse_args()
 
     print("="*70)
     print("GEMINI AGENTS SYSTEM - Enhanced Multi-Agent Workflow")
     print("="*70)
+    print()
+    
+    # Load Knowledge Base
+    print("📚 Loading Knowledge Base...")
+    kb = KnowledgeBase()
+    kb.load_all()
+    tech_stack_name = "React + Node.js + MongoDB (Monolith)"
+    tech_stack = kb.get_tech_stack(tech_stack_name)
+    print(f"✓ Tech Stack: {tech_stack_name}")
     print()
 
     # Parse requirements file
@@ -75,7 +87,7 @@ def main():
     print("="*70)
     print("PHASE 3: SENIOR DEVELOPER - Creating Technical Implementation Plan")
     print("="*70)
-    senior_dev = SeniorDevAgent()
+    senior_dev = SeniorDevAgent(knowledge_base=kb)
     tech_plan = senior_dev.perform_task(project_title, context=f"HLD:\n{hld}\n\nLLD:\n{lld}")
     FileManager.save_text_file(project_name, "docs/technical_plan.md", tech_plan)
     print(f"✓ Technical plan created\n")
@@ -85,8 +97,9 @@ def main():
     print("PHASE 4-6: DEVELOPMENT, CODE REVIEW & QA FEEDBACK LOOP")
     print("="*70)
     
-    developer = DeveloperAgent()
+    developer = DeveloperAgent(knowledge_base=kb)
     qe = QEAgent()
+    validator = ConfigValidator(tech_stack, kb)
     
     iteration = 1
     final_approved = False
@@ -104,12 +117,63 @@ def main():
         if combined_feedback:
             context += f"\n\n⚠️ FEEDBACK FROM PREVIOUS ITERATION:\n{combined_feedback}\n\nPlease fix the issues mentioned above."
         
-        code_output = developer.perform_task(project_title, context=context)
+        code_output = developer.perform_task(
+            task=project_title,
+            context=context,
+            tech_stack_name=tech_stack_name,
+            feedback=combined_feedback if combined_feedback else None
+        )
         FileManager.save_text_file(project_name, f"docs/development_log_v{iteration}.md", code_output)
         
         print(f"  [Developer] Extracting and writing code files...")
         FileManager.parse_and_save_code(os.path.join(project_name, "src"), code_output)
         print(f"  ✓ Code generation complete (iteration {iteration})")
+        
+        # NEW: ConfigValidator - Auto-fix missing config files
+        print(f"  [ConfigValidator] Validating configuration...")
+        validation_result = validator.validate_project(os.path.join(project_name, "src"))
+        
+        if not validation_result['valid']:
+            print(f"  ⚠️  Found {len(validation_result['issues'])} configuration issue(s)")
+            print(f"      Critical: {validation_result['critical_count']}")
+            
+            # Auto-fix if possible
+            if validation_result['auto_fixable']:
+                print(f"  [ConfigValidator] Auto-fixing {len(validation_result['auto_fixable'])} issue(s)...")
+                fixed = validator.auto_fix_issues(
+                    os.path.join(project_name, "src"),
+                    validation_result['auto_fixable']
+                )
+                if fixed:
+                    print(f"  ✅ Auto-fixed: {', '.join(fixed)}")
+        else:
+            print(f"  ✅ All configuration files valid")
+        
+        # NEW: CompilationValidator - Run npm install and build
+        print(f"  [CompilationValidator] Running compilation checks...")
+        compilation_validator = CompilationValidator()
+        compilation_result = compilation_validator.validate_project(project_name)
+        
+        print(f"  {compilation_result['summary']}")
+        
+        if not compilation_result['valid']:
+            print(f"  ❌ Compilation failed with {len(compilation_result['errors'])} error(s)")
+            for error in compilation_result['errors'][:3]:  # Show first 3
+                print(f"      - {error['check']} ({error['location']})")
+            
+            # Add compilation errors to feedback
+            comp_feedback = compilation_validator.format_feedback_for_developer(compilation_result)
+            combined_feedback += f"\n\n{comp_feedback}"
+            
+            # Save compilation report
+            FileManager.save_text_file(
+                project_name,
+                f"docs/compilation_report_v{iteration}.md",
+                comp_feedback
+            )
+        else:
+            print(f"  ✅ Compilation validation passed")
+
         
         # Phase 5: Senior Dev - Code Review
         print(f"  [Senior Dev] Performing code review...")
